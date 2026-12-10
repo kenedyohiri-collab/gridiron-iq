@@ -1,5 +1,7 @@
 # Gridiron IQ — data pipeline + Databricks lakehouse
 
+[![Refresh dashboard data](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml/badge.svg)](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml) · **Live dashboard:** https://kenedyohiri-collab.github.io/gridiron-iq/
+
 The data engine behind the **Gridiron IQ** NFL dashboard. It pulls current-season data from
 [nflverse](https://github.com/nflverse/nflverse-data), rebuilds every stat sheet, re-grades every player,
 runs a machine-learning rest-of-season model, and publishes a fresh `data.json`. The dashboard loads that file
