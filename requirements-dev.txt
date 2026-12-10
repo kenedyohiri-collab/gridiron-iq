@@ -1,0 +1,4 @@
+-r requirements.txt
+pyspark==3.5.3
+mlflow-skinny>=2.16
+pyyaml

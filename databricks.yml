@@ -1,0 +1,38 @@
+# Databricks Asset Bundle for Gridiron IQ.
+#   databricks bundle deploy -t prod     # upload code + create/update the job
+#   databricks bundle run giq_refresh -t prod
+# Works on Databricks Free Edition (serverless compute, Unity Catalog "workspace" catalog).
+bundle:
+  name: gridiron-iq
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog (Free Edition ships with "workspace")
+    default: workspace
+  schema:
+    description: Schema for all Gridiron IQ tables, volumes and the model
+    default: gridiron_iq
+  season:
+    default: "2026"
+  data_url:
+    description: Public URL of data.json (lets the exported single-file dashboard self-update)
+    default: https://kenedyohiri-collab.github.io/gridiron-iq/data.json
+
+sync:
+  exclude:
+    - dist/**
+    - cache/**
+    - tests/**
+    - .github/**
+
+targets:
+  dev:
+    mode: development      # prefixes resources with [dev you] and pauses schedules
+    default: true
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

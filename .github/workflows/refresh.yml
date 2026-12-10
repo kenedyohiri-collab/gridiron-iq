@@ -1,0 +1,96 @@
+name: Refresh dashboard data
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"     # every 6 hours (nflverse posts stats overnight after games)
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+    paths: ["giq_pipeline/**", "template/**", "seed/**", "databricks/**", "resources/**", "databricks.yml", ".github/workflows/refresh.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GIQ_DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      DBX_CATALOG: workspace
+      DBX_SCHEMA: gridiron_iq
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # past seasons never change, so keep them between runs; current-season files are always re-downloaded
+      - uses: actions/cache@v4
+        with:
+          path: |
+            cache/weekly_201*.parquet
+            cache/weekly_202[0-5].parquet
+          key: nflverse-history-2016-2025-v1
+
+      - name: Download nflverse files
+        run: |
+          python - <<'PY'
+          from giq_pipeline import sources
+          from giq_pipeline.config import SEASON, HISTORY_SEASONS
+          for kind, s in [("weekly", SEASON), ("roster", SEASON), ("snaps", SEASON), ("pbp", SEASON), ("games", None), ("players", None)]:
+              print(kind, s, sources.fetch(kind, s, refresh=True))
+          sources.load_history(HISTORY_SEASONS)
+          PY
+
+      # ---- Databricks path (runs only when the DATABRICKS_HOST / DATABRICKS_TOKEN secrets are set) ----
+      - uses: databricks/setup-cli@main
+        if: env.DATABRICKS_HOST != ''
+
+      - name: Run the Databricks job and pull its model outputs
+        if: env.DATABRICKS_HOST != ''
+        run: |
+          databricks bundle deploy -t prod --var="data_url=$GIQ_DATA_URL"
+          # Free Edition can't always reach GitHub, so hand the job the files we just downloaded
+          databricks fs cp -r cache "dbfs:/Volumes/$DBX_CATALOG/$DBX_SCHEMA/raw/nflverse" --overwrite || echo "volume not created yet; the job will download"
+          databricks bundle run giq_refresh -t prod
+          mkdir -p dist
+          databricks fs cp "dbfs:/Volumes/$DBX_CATALOG/$DBX_SCHEMA/exports/model_outputs.json" dist/model_outputs.json --overwrite
+
+      # ---- No Databricks: train the same model right here ----
+      - name: Train rest-of-season model (local)
+        if: env.DATABRICKS_HOST == ''
+        run: python -m giq_pipeline train
+
+      - name: Build data.json + dashboard
+        run: |
+          python -m giq_pipeline build --model-outputs dist/model_outputs.json
+          cp dist/Gridiron_IQ_Dashboard.html dist/index.html
+          echo "### Gridiron IQ refresh" >> $GITHUB_STEP_SUMMARY
+          python -c "import json;m=json.load(open('dist/data.json'))['sync_meta'];print(f\"Through week {m['week']} · {m['pipeline']['players_updated']} players updated · {m['pipeline']['players_added']} added\")" >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
