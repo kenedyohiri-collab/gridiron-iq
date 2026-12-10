@@ -9,7 +9,7 @@ on:
     paths: ["README.md", "giq_pipeline/**", "template/**", "seed/**", "databricks/**", "resources/**", "databricks.yml", ".github/workflows/refresh.yml"]
 
 permissions:
-  contents: read
+  contents: write   # publishes data.json to the `data` branch
   pages: write
   id-token: write
 
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      GIQ_DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json
+      GIQ_DATA_URL: https://raw.githubusercontent.com/${{ github.repository }}/data/data.json
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
       DBX_CATALOG: workspace
@@ -81,12 +81,24 @@ jobs:
           echo "### Gridiron IQ refresh" >> $GITHUB_STEP_SUMMARY
           python -c "import json;m=json.load(open('dist/data.json'))['sync_meta'];print(f\"Through week {m['week']} · {m['pipeline']['players_updated']} players updated · {m['pipeline']['players_added']} added\")" >> $GITHUB_STEP_SUMMARY
 
+      # one-commit `data` branch (force-pushed each run, so the repo never grows): the dashboard reads data.json from here
+      - name: Publish to the data branch
+        run: |
+          cd dist
+          git init -q -b data
+          git add data.json Gridiron_IQ_Dashboard.html index.html model_outputs.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Data refresh $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+  # optional: also serves the dashboard at <owner>.github.io/<repo> once Pages is set to "GitHub Actions"
   deploy:
     needs: build
+    continue-on-error: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages

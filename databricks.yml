@@ -19,7 +19,7 @@ variables:
     default: "2026"
   data_url:
     description: Public URL of data.json (lets the exported single-file dashboard self-update)
-    default: https://kenedyohiri-collab.github.io/gridiron-iq/data.json
+    default: https://raw.githubusercontent.com/kenedyohiri-collab/gridiron-iq/data/data.json
 
 sync:
   exclude:

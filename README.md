@@ -1,6 +1,6 @@
 # Gridiron IQ — data pipeline + Databricks lakehouse
 
-[![Refresh dashboard data](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml/badge.svg)](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml) · **Live dashboard:** https://kenedyohiri-collab.github.io/gridiron-iq/
+[![Refresh dashboard data](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml/badge.svg)](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml) · **Latest data:** [`data` branch](https://github.com/kenedyohiri-collab/gridiron-iq/tree/data)
 
 The data engine behind the **Gridiron IQ** NFL dashboard. It pulls current-season data from
 [nflverse](https://github.com/nflverse/nflverse-data), rebuilds every stat sheet, re-grades every player,
@@ -20,8 +20,8 @@ nflverse (GitHub releases)
 │  python -m giq_pipeline build  →  data.json + single-file dashboard          │
 └──────────────────────────────────────────────────────────────────────────────┘
    ▼
-GitHub Pages: https://kenedyohiri-collab.github.io/gridiron-iq/
-   index.html (dashboard) · data.json (pulled by any copy of the dashboard, even one opened from your desktop)
+`data` branch: data.json (pulled by any copy of the dashboard, even one opened from your desktop) + latest dashboard file
+GitHub Pages (optional, Settings → Pages → Source: GitHub Actions): https://kenedyohiri-collab.github.io/gridiron-iq/
 ```
 
 ## What gets rebuilt each run
