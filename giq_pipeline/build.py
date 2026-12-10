@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from . import grading, sources, standings
+from . import grading, scoreboard, sources, standings
 from .config import DEF_GROUPS, ROSTER_STATUS, SEASON, layout, team
 from .season import derive, nkey, player_season
 
@@ -387,6 +387,19 @@ def run(base_path=None, out_dir=None, season=SEASON, model_outputs=None, train_m
     if D.get("markets", {}).get("team_ratings"):
         standings.update_team_ratings(D["markets"]["team_ratings"], rec, src["games"], season)
 
+    # scores, schedule, lines and game-level model picks
+    sb, mkt_games = scoreboard.build(src["games"], src["weekly"], season, D["nfl_standings"],
+                                     D.get("markets", {}).get("team_ratings", {}))
+    if sb:
+        D["live_scoreboard"] = sb
+        mk = D.setdefault("markets", {})
+        mk["games"] = mkt_games
+        ups = [f"{g['away']} @ {g['home']}" for g in mkt_games if not g["status"]["ended"] and (g["ai_model"] or {}).get("upset_alert")]
+        ms = mk.setdefault("model_summary", {})
+        ms.update({"detected_upsets": len(ups), "upset_matchups": ups,
+                   "positive_ev_count": sum(1 for g in mkt_games if (g["ai_model"] or {}).get("pick_edge", 0) > 0 and not g["status"]["ended"])})
+        log(f"  scoreboard: week {sb['completed_week']} finals {len(sb['week_finals'])} · week {sb['upcoming_week']} games {len(sb['next_week_schedule'])}")
+
     now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     g = src["games"]
     nxt = g[(g["season"] == season) & g["home_score"].isna() & (g["game_type"] == "REG")]["week"]
@@ -396,10 +409,8 @@ def run(base_path=None, out_dir=None, season=SEASON, model_outputs=None, train_m
                "nflverse_players_synced": int(len(S)), "pipeline": {
                    "source": "nflverse", "through_week": week, "players_updated": n_upd, "players_added": n_new,
                    "model": model_meta, "seconds": round(time.time() - t0, 1)}})
-    ls = D.get("live_scoreboard")
-    if isinstance(ls, dict):
-        ls["completed_week"] = week
-        ls["upcoming_week"] = sm["upcoming_week"]
+    if D.get("markets"):
+        D["markets"]["generated_at"] = now
 
     D, nan_paths = _clean(D)
     if nan_paths:
