@@ -53,9 +53,10 @@ GitHub Pages: https://kenedyohiri-collab.github.io/gridiron-iq/
 | New players | Anyone producing this season who wasn't in the dataset (call-ups, signings, returns from IR) gets a profile |
 | Standings | W-L-T, points, SRS, offensive and defensive SRS, strength of schedule, playoff seeds (division winners 1–4, then wild cards) |
 | Team power | Records, SRS, projected wins |
+| Contracts & cap | Every player's current deal from OverTheCap (APY, total value, guarantees, years, free-agent year), 2026 cap hit / base / proration / bonuses, dead money and cut/trade savings, career earnings, contract history, draft pedigree. 2026-signed deals (rookies, new signings) get an APY-based cap estimate, marked ≈ |
 | Scoreboard & games | Latest week's finals (scores, records, top performers), next week's slate (kickoffs, spreads, totals), model win probabilities, fair lines and picks vs. sportsbook moneylines |
 
-Contracts, market odds, legacy seasons and HS/recruiting data come from the original dataset and are kept as they are.
+Team cap-space totals, market odds, legacy seasons and HS/recruiting data come from the original dataset and are kept as they are.
 The dashboard's in-browser live layer (ESPN scores, Polymarket odds) still runs on top.
 
 ## The rest-of-season (ROS) model

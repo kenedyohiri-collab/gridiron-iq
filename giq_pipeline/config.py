@@ -12,6 +12,7 @@ SOURCES = {
     "roster": NFLVERSE + "/rosters/roster_{season}.parquet",
     "players": NFLVERSE + "/players/players.parquet",
     "snaps": NFLVERSE + "/snap_counts/snap_counts_{season}.parquet",
+    "contracts": NFLVERSE + "/contracts/historical_contracts.parquet",
 }
 
 # nflverse team codes -> the dashboard's codes

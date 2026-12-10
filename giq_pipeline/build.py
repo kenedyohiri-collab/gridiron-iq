@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from . import grading, scoreboard, sources, standings
+from . import contracts, grading, scoreboard, sources, standings
 from .config import DEF_GROUPS, ROSTER_STATUS, SEASON, layout, team
 from .season import derive, nkey, player_season
 
@@ -43,8 +43,13 @@ def ingest(season=SEASON, local_dir=None, log=print):
     except Exception as e:
         log(f"  ! play-by-play unavailable: {e}")
         pbp = None
+    try:
+        con = sources.load("contracts", None, max_age=86400, **kw)
+    except Exception as e:
+        log(f"  ! contracts unavailable: {e}")
+        con = None
     log(f"  ingest {time.time() - t:.1f}s · weekly rows {len(weekly):,} · through week {int(weekly['week'].max())}")
-    return dict(weekly=weekly, roster=roster, players=players, games=games, snaps=snaps, pbp=pbp)
+    return dict(weekly=weekly, roster=roster, players=players, games=games, snaps=snaps, pbp=pbp, contracts=con)
 
 
 # ---------------------------------------------------------------------------- matching
@@ -379,6 +384,8 @@ def run(base_path=None, out_dir=None, season=SEASON, model_outputs=None, train_m
         if g_:
             players[pi]["live_game"] = g_
     D["nfl_players"] = players
+    if src.get("contracts") is not None:
+        contracts.apply(D, src["contracts"], {pi: S.loc[ri, "player_id"] for ri, pi in match.items()}, log=log)
     name_of = {ri: players[pi]["name"] for ri, pi in match.items()}
     D.update(build_sheets(S, name_of, D, log=log))
 
