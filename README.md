@@ -1,11 +1,30 @@
-# Gridiron IQ — data pipeline + Databricks lakehouse
+# Gridiron IQ
 
-[![Refresh dashboard data](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml/badge.svg)](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml) · **Latest data:** [`data` branch](https://github.com/kenedyohiri-collab/gridiron-iq/tree/data)
+**NFL analytics dashboard backed by an automated data pipeline, a machine-learning projection model and a Databricks lakehouse.**
 
-The data engine behind the **Gridiron IQ** NFL dashboard. It pulls current-season data from
-[nflverse](https://github.com/nflverse/nflverse-data), rebuilds every stat sheet, re-grades every player,
-runs a machine-learning rest-of-season model, and publishes a fresh `data.json`. The dashboard loads that file
-when it opens.
+[![Live demo](https://img.shields.io/badge/Live%20demo-gridiron--iq-0A66C2?style=flat&logo=githubpages&logoColor=white)](https://kenedyohiri-collab.github.io/gridiron-iq/)
+[![Refresh dashboard data](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml/badge.svg)](https://github.com/kenedyohiri-collab/gridiron-iq/actions/workflows/refresh.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat&logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat&logo=scikitlearn&logoColor=white)
+![Databricks](https://img.shields.io/badge/Databricks-FF3621?style=flat&logo=databricks&logoColor=white)
+![Apache Spark](https://img.shields.io/badge/Apache%20Spark-E25A1C?style=flat&logo=apachespark&logoColor=white)
+
+**[Open the live dashboard](https://kenedyohiri-collab.github.io/gridiron-iq/)** · [Latest data (`data` branch)](https://github.com/kenedyohiri-collab/gridiron-iq/tree/data)
+
+Every six hours, GitHub Actions pulls current-season data from [nflverse](https://github.com/nflverse/nflverse-data),
+rebuilds every stat sheet, re-grades every player, runs a rest-of-season projection model and publishes a fresh
+`data.json` plus a single-file dashboard to GitHub Pages.
+
+## Highlights
+
+- **End-to-end data engineering:** ingest, bronze / silver / gold Delta tables in Unity Catalog, and a scheduled Databricks job deployed as an Asset Bundle
+- **Machine learning:** a gradient-boosted rest-of-season model trained on ~115k player-season examples (2016 to 2025), tracked in MLflow, that beats a "keep the current pace" baseline in all 8 position groups
+- **Player grading:** efficiency and volume composites per position, percentiles against each position group, and 17-game projections
+- **Standings and team power:** W-L-T, SRS, strength of schedule, playoff seeding and model win probabilities with fair lines
+- **Dashboard:** command center, player cards with radar charts, head-to-head comparisons, contracts, markets, news and high-school recruiting views, with live scores layered on in the browser
+- **Automation:** CI refresh every 6 hours, with a local fallback when Databricks isn't configured
+
+## Architecture
 
 ```
 nflverse (GitHub releases)
@@ -20,8 +39,8 @@ nflverse (GitHub releases)
 │  python -m giq_pipeline build  →  data.json + single-file dashboard          │
 └──────────────────────────────────────────────────────────────────────────────┘
    ▼
-`data` branch: data.json (pulled by any copy of the dashboard, even one opened from your desktop) + latest dashboard file
-GitHub Pages (optional, Settings → Pages → Source: GitHub Actions): https://kenedyohiri-collab.github.io/gridiron-iq/
+GitHub Pages: https://kenedyohiri-collab.github.io/gridiron-iq/
+`data` branch: data.json (read by any copy of the dashboard) + the latest dashboard file
 ```
 
 ## What gets rebuilt each run
